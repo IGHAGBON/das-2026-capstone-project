@@ -4,6 +4,11 @@ import { createServer } from 'node:http';
 import { extname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DomainError } from '../domain/errors.js';
+import { charge } from '../lib/mockPaymentGateway.js';
+import { MemoryRepository } from '../repositories/memory.js';
+import { createBookingService } from '../services/bookingService.js';
+import { createEventService } from '../services/eventService.js';
+import { registerApiRoutes } from './apiRoutes.js';
 import { Router } from './router.js';
 
 const DEFAULT_PUBLIC_DIRECTORY = fileURLToPath(new URL('../../public/', import.meta.url));
@@ -102,10 +107,19 @@ async function servePublicFile(response, pathname, publicDirectory, method) {
   }
 }
 
-export function createAppServer({ router = new Router(), publicDirectory = DEFAULT_PUBLIC_DIRECTORY } = {}) {
+export function createAppServer({
+  router = new Router(),
+  publicDirectory = DEFAULT_PUBLIC_DIRECTORY,
+  repository = new MemoryRepository(),
+  paymentGateway = { charge },
+} = {}) {
+  const eventService = createEventService(repository);
+  const bookingService = createBookingService(repository, paymentGateway);
+
   if (!router.match('GET', '/health')) {
     router.get('/health', () => ({ status: 200, body: { status: 'ok' } }));
   }
+  registerApiRoutes(router, { eventService, bookingService });
 
   return createServer(async (request, response) => {
     try {
@@ -114,7 +128,7 @@ export function createAppServer({ router = new Router(), publicDirectory = DEFAU
       const body = await readJsonBody(request);
 
       if (route) {
-        const result = await route.handler({ request, params: route.params, body });
+        const result = await route.handler({ request, params: route.params, body, url });
         sendJson(response, result?.status ?? 200, result?.body ?? result ?? null);
       } else if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
         sendError(response, 404, 'NOT_FOUND', 'API route not found');
@@ -129,7 +143,16 @@ export function createAppServer({ router = new Router(), publicDirectory = DEFAU
         return;
       }
       if (error instanceof DomainError) {
-        sendError(response, 400, error.code, error.message);
+        const status = {
+          AUTHENTICATION_REQUIRED: 401,
+          FORBIDDEN: 403,
+          NOT_FOUND: 404,
+          PAYMENT_DECLINED: 402,
+          INVALID_STATE: 409,
+          INVALID_TRANSITION: 409,
+          SOLD_OUT: 409,
+        }[error.code] ?? 400;
+        sendError(response, status, error.code, error.message);
         return;
       }
       sendError(response, 500, 'INTERNAL_ERROR', 'An unexpected error occurred');
