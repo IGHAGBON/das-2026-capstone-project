@@ -51,7 +51,7 @@ describe('HTTP app', () => {
     const response = await fetch(`${baseUrl}/`);
     assert.equal(response.status, 200);
     assert.match(response.headers.get('content-type'), /^text\/html/);
-    assert.match(await response.text(), /Event Ticketing/);
+    assert.match(await response.text(), /Explore events/);
   });
 
   it('does not serve files outside public', async () => {

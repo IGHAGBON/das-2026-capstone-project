@@ -3,12 +3,69 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Event Ticketing</title>
+    <meta name="theme-color" content="#f5f2eb">
+    <title>Find an event | Gather</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <script type="module" src="/js/pages/home.js"></script>
   </head>
   <body>
-    <main>
-      <h1>Event Ticketing</h1>
-      <p>The Build 3 server is running.</p>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="Gather home">
+        <span class="brand-mark" aria-hidden="true">G</span>
+        <span>gather</span>
+      </a>
+      <span class="header-note">Good things happen together.</span>
+    </header>
+
+    <main class="page-shell">
+      <section class="intro-panel" aria-labelledby="page-title">
+        <p class="eyebrow">Make a date of it</p>
+        <h1 id="page-title">Find your next<br><span>great night out.</span></h1>
+        <p class="intro-copy">Live music, bright ideas and local gatherings worth leaving home for.</p>
+      </section>
+
+      <section class="browse-section" aria-labelledby="browse-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">The good stuff</p>
+            <h2 id="browse-title">Explore events</h2>
+          </div>
+          <p class="section-aside">Find something that feels like you.</p>
+        </div>
+
+        <form id="event-filters" class="filter-panel">
+          <div class="field field-search">
+            <label for="search-query">Search events</label>
+            <input id="search-query" name="q" type="search" placeholder="Try “jazz” or “design”">
+          </div>
+          <div class="field">
+            <label for="city-filter">City</label>
+            <input id="city-filter" name="city" type="text" placeholder="Any city">
+          </div>
+          <div class="field">
+            <label for="max-price">Maximum price (kobo)</label>
+            <input id="max-price" name="maxPriceCents" type="number" min="0" step="1" inputmode="numeric" placeholder="e.g. 250000">
+          </div>
+          <div class="field">
+            <label for="sort-order">Sort by</label>
+            <select id="sort-order" name="sort">
+              <option value="date">Soonest</option>
+              <option value="price">Price: low to high</option>
+              <option value="availability">Most seats available</option>
+            </select>
+          </div>
+          <button class="button button-primary filter-button" type="submit">Find events</button>
+          <p class="field-hint">Prices use whole kobo. For example, 250000 is ₦2,500.</p>
+        </form>
+
+        <p id="results-status" class="results-status" role="status" aria-live="polite">Loading events…</p>
+        <div id="event-list" class="event-grid" aria-label="Events"></div>
+      </section>
     </main>
+
+    <footer class="site-footer">
+      <span>Gather — find your people.</span>
+      <span>Build 6 · Preview with mock data</span>
+    </footer>
   </body>
 </html>
