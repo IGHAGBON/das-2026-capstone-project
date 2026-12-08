@@ -6,7 +6,7 @@ export const MAX_TICKETS_PER_BOOKING = 10;
 
 function requireUserId(userId) {
   if (typeof userId !== 'string' || userId.trim() === '') {
-    throw new DomainError('VALIDATION', 'x-user-id is required');
+    throw new DomainError('VALIDATION', 'Authenticated user is required');
   }
   return userId.trim();
 }
@@ -19,11 +19,34 @@ function requireObject(value) {
 }
 
 function requireBookingOwner(booking, userId) {
-  if (booking.userId !== userId) throw new DomainError('FORBIDDEN', 'This booking belongs to another user');
+  if (booking.userId !== userId) throw new DomainError('NOT_FOUND', 'Booking not found');
 }
 
 export function createBookingService(repository, paymentGateway) {
   return {
+    async listBookings(userId) {
+      const bookings = await repository.listBookingsForUser(requireUserId(userId));
+      return Promise.all(bookings.map(async (booking) => {
+        const tier = await repository.getTier(booking.tierId);
+        const event = tier ? await repository.getEvent(tier.eventId) : undefined;
+        return {
+          ...booking,
+          tierName: tier?.name,
+          eventId: event?.id,
+          eventTitle: event?.title,
+          startsAt: event?.startsAt,
+        };
+      }));
+    },
+
+    async getBooking(reference, userId) {
+      const attendeeId = requireUserId(userId);
+      const booking = await repository.getBookingByReference(reference);
+      if (!booking) throw new DomainError('NOT_FOUND', 'Booking not found');
+      requireBookingOwner(booking, attendeeId);
+      return booking;
+    },
+
     async bookTickets(input = {}, userId) {
       input = requireObject(input);
       const attendeeId = requireUserId(userId);

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f2eb">
+    <title>Organizer dashboard | Gather</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <script type="module" src="/js/pages/organizer.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="Gather home">
+        <span class="brand-mark" aria-hidden="true">G</span>
+        <span>gather</span>
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="/">Browse events</a>
+        <a href="/tickets.html">My tickets</a>
+        <a href="/login.html">Sign in</a>
+      </nav>
+    </header>
+
+    <main class="page-shell organizer-shell">
+      <section class="page-title-block">
+        <p class="eyebrow">Make it happen</p>
+        <h1>Organizer dashboard</h1>
+        <p>Create an event, add a ticket tier and publish when you are ready.</p>
+      </section>
+      <p id="organizer-status" class="form-message" role="status" aria-live="polite">Checking your account…</p>
+
+      <section id="organizer-workspace" hidden>
+        <form id="event-form" class="form-panel stacked-form">
+          <h2>Create an event</h2>
+          <div class="field">
+            <label for="event-title">Event title</label>
+            <input id="event-title" name="title" type="text" required maxlength="120">
+          </div>
+          <div class="field">
+            <label for="event-city">City</label>
+            <input id="event-city" name="city" type="text" required maxlength="80">
+          </div>
+          <div class="field">
+            <label for="event-venue">Venue</label>
+            <input id="event-venue" name="venue" type="text" maxlength="120">
+          </div>
+          <div class="field">
+            <label for="event-date">Date and time</label>
+            <input id="event-date" name="startsAt" type="datetime-local" required>
+          </div>
+          <button id="create-event-button" class="button button-primary" type="submit">Create draft event</button>
+        </form>
+
+        <section id="tier-workspace" class="form-panel tier-workspace" hidden>
+          <p class="eyebrow">Draft event</p>
+          <h2 id="draft-title"></h2>
+          <p id="draft-id" class="muted-copy"></p>
+          <form id="tier-form" class="stacked-form">
+            <h3>Add a ticket tier</h3>
+            <div class="field">
+              <label for="tier-name">Tier name</label>
+              <input id="tier-name" name="name" type="text" required maxlength="80">
+            </div>
+            <div class="field">
+              <label for="tier-price">Price (whole kobo)</label>
+              <input id="tier-price" name="priceCents" type="number" min="0" step="1" inputmode="numeric" required>
+            </div>
+            <div class="field">
+              <label for="tier-capacity">Capacity</label>
+              <input id="tier-capacity" name="capacity" type="number" min="1" step="1" inputmode="numeric" required>
+            </div>
+            <button id="add-tier-button" class="button button-secondary" type="submit">Add tier</button>
+          </form>
+          <ul id="tier-list" class="created-tier-list" aria-label="Created ticket tiers"></ul>
+          <button id="publish-event-button" class="button button-primary" type="button" disabled>Publish event</button>
+        </section>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>Gather — find your people.</span>
+      <span>Build 7 · Connected app</span>
+    </footer>
+  </body>
+</html>

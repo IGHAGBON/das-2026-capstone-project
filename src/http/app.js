@@ -5,10 +5,12 @@ import { extname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DomainError } from '../domain/errors.js';
 import { charge } from '../lib/mockPaymentGateway.js';
+import { createAuthService } from '../services/authService.js';
 import { SQLiteRepository } from '../repositories/sqlite.js';
 import { createBookingService } from '../services/bookingService.js';
 import { createEventService } from '../services/eventService.js';
 import { registerApiRoutes } from './apiRoutes.js';
+import { registerAuthRoutes } from '../routes/auth.js';
 import { Router } from './router.js';
 
 const DEFAULT_PUBLIC_DIRECTORY = fileURLToPath(new URL('../../public/', import.meta.url));
@@ -113,12 +115,14 @@ export function createAppServer({
   repository = new SQLiteRepository(),
   paymentGateway = { charge },
 } = {}) {
+  const authService = createAuthService(repository);
   const eventService = createEventService(repository);
   const bookingService = createBookingService(repository, paymentGateway);
 
   if (!router.match('GET', '/health')) {
     router.get('/health', () => ({ status: 200, body: { status: 'ok' } }));
   }
+  registerAuthRoutes(router, { authService });
   registerApiRoutes(router, { eventService, bookingService });
 
   return createServer(async (request, response) => {
@@ -144,6 +148,9 @@ export function createAppServer({
       }
       if (error instanceof DomainError) {
         const status = {
+          EMAIL_TAKEN: 409,
+          INVALID_CREDENTIALS: 401,
+          UNAUTHENTICATED: 401,
           AUTHENTICATION_REQUIRED: 401,
           FORBIDDEN: 403,
           NOT_FOUND: 404,

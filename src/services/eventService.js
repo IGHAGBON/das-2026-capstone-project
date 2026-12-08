@@ -10,7 +10,13 @@ function requireText(value, field) {
 }
 
 function requireUserId(userId) {
-  return requireText(userId, 'x-user-id');
+  return requireText(userId, 'Authenticated user');
+}
+
+function requireEventOwner(event, userId) {
+  if (event.organizerId !== userId) {
+    throw new DomainError('FORBIDDEN', 'Only the event organizer can change this event');
+  }
 }
 
 function requireObject(value) {
@@ -52,9 +58,10 @@ export function createEventService(repository) {
 
     async addTier(eventId, input = {}, organizerId) {
       input = requireObject(input);
-      requireUserId(organizerId);
+      const ownerId = requireUserId(organizerId);
       const event = await repository.getEvent(eventId);
       if (!event) throw new DomainError('NOT_FOUND', 'Event not found');
+      requireEventOwner(event, ownerId);
 
       const tier = {
         id: newId(),
@@ -70,9 +77,10 @@ export function createEventService(repository) {
     },
 
     async publishEvent(eventId, organizerId) {
-      requireUserId(organizerId);
+      const ownerId = requireUserId(organizerId);
       const event = await repository.getEvent(eventId);
       if (!event) throw new DomainError('NOT_FOUND', 'Event not found');
+      requireEventOwner(event, ownerId);
       if ((await repository.listTiersForEvent(eventId)).length === 0) {
         throw new DomainError('INVALID_STATE', 'Add at least one ticket tier before publishing');
       }
@@ -81,11 +89,18 @@ export function createEventService(repository) {
     },
 
     async unpublishEvent(eventId, organizerId) {
-      requireUserId(organizerId);
+      const ownerId = requireUserId(organizerId);
       const event = await repository.getEvent(eventId);
       if (!event) throw new DomainError('NOT_FOUND', 'Event not found');
+      requireEventOwner(event, ownerId);
       event.status = 'draft';
       return repository.updateEvent(event);
+    },
+
+    async getEvent(eventId) {
+      const event = await repository.getEvent(eventId);
+      if (!event || event.status !== 'published') return undefined;
+      return { ...event, tiers: await repository.listTiersForEvent(eventId) };
     },
 
     async searchEvents(criteria = {}, sortBy = 'date') {

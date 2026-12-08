@@ -123,6 +123,21 @@ Run `npm run seed` to add the sample event and ticket tier once. Run
 `npm run oversell` to send 50 concurrent booking attempts for a tier with one
 seat left and verify that exactly one booking succeeds.
 
+## Build 7: Authentication and roles
+
+The connected website and API use signed bearer tokens. Before starting the
+server, set `JWT_SECRET` to a private, random value of at least 32 characters.
+In PowerShell, for example:
+
+```powershell
+$env:JWT_SECRET = 'replace-this-with-a-private-random-secret-at-least-32-characters'
+npm start
+```
+
+Keep the secret out of source control and do not reuse the example value. The
+API examples for signup, login, and authenticated requests are in
+[docs/api-examples.md](docs/api-examples.md).
+
 ### If something goes wrong
 
 | You see | Do this |
@@ -130,6 +145,7 @@ seat left and verify that exactly one booking succeeds.
 | `command not found: node` | Install Node (step 1). |
 | `SyntaxError: Cannot use import statement` or an unknown-option error | Your Node is too old. Upgrade to 22.13 or higher. |
 | `Cannot find module` | You are in the wrong folder. Run `pwd` and `cd` into the project root, where `package.json` is. |
+| `JWT_SECRET must be set to at least 32 characters` | Set a private `JWT_SECRET` in the server's environment, then restart it. |
 
 ### Your Build 1 task
 

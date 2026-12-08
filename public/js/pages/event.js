@@ -65,7 +65,7 @@ function tierCard(tier) {
     } catch (error) {
       bookButton.disabled = false;
       bookButton.textContent = 'Book tickets';
-      showCheckoutError(error.message);
+      showCheckoutError(error);
     }
   });
 
@@ -118,15 +118,23 @@ async function renderEvent() {
   );
 }
 
-function showCheckoutError(message) {
+function showCheckoutError(error) {
   const existing = checkout.querySelector('[data-checkout-error]');
-  const error = el('p', {
+  const children = [el('span', {}, error.message || 'The booking could not be created.')];
+  if (error.code === 'UNAUTHENTICATED') {
+    const destination = `${window.location.pathname}${window.location.search}`;
+    children.push(el('a', {
+      href: `/login.html?next=${encodeURIComponent(destination)}`,
+      className: 'inline-login-link',
+    }, 'Sign in to book this event'));
+  }
+  const messageElement = el('p', {
     className: 'form-message error-message',
     role: 'alert',
     dataset: { checkoutError: '' },
-  }, message);
-  if (existing) existing.replaceWith(error);
-  else checkout.prepend(error);
+  }, children);
+  if (existing) existing.replaceWith(messageElement);
+  else checkout.prepend(messageElement);
 }
 
 function renderCheckout(booking, tierName) {

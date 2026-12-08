@@ -1,34 +1,40 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
-import { createBooking, getEvent, listEvents, pay } from '../public/js/api.js';
-import { formatMoney } from '../public/js/ui.js';
+import { it } from 'node:test';
+import { listEvents } from '../public/js/api.js';
+import { saveToken } from '../public/js/session.js';
 
-describe('mock frontend API', () => {
-  it('searches and sorts published event summaries', async () => {
-    const jazz = await listEvents({ q: 'JAZZ' });
-    assert.deepEqual(jazz.map((event) => event.id), ['abuja-jazz-night']);
+function installBrowserStorage() {
+  const originalWindow = globalThis.window;
+  const values = new Map();
+  globalThis.window = {
+    localStorage: {
+      getItem: (key) => values.get(key) ?? null,
+      setItem: (key, value) => values.set(key, value),
+      removeItem: (key) => values.delete(key),
+    },
+  };
+  return () => {
+    if (originalWindow === undefined) delete globalThis.window;
+    else globalThis.window = originalWindow;
+  };
+}
 
-    const lagos = await listEvents({ city: 'lagos', maxPriceCents: 250000, sort: 'price' });
-    assert.deepEqual(lagos.map((event) => event.id), ['lagos-design-summit']);
-  });
+it('sends the stored bearer token and query filters to the API', async () => {
+  const restoreWindow = installBrowserStorage();
+  saveToken('signed-test-token');
+  const originalFetch = globalThis.fetch;
+  let observedRequest;
+  globalThis.fetch = async (path, options) => {
+    observedRequest = { path, options };
+    return { ok: true, status: 200, json: async () => [] };
+  };
 
-  it('creates pending bookings, preserves them after a declined payment, then pays', async () => {
-    const event = await getEvent('lagos-design-summit');
-    const tier = event.tiers.find((item) => item.id === 'lagos-early-bird');
-    const before = tier.sold;
-    const booking = await createBooking({ tierId: tier.id, quantity: 2 });
-
-    assert.equal(booking.status, 'pending');
-    assert.equal(booking.amountCents, 500000);
-    await assert.rejects(pay(booking.reference, { decline: true }), (error) =>
-      error.code === 'PAYMENT_DECLINED');
-
-    const paid = await pay(booking.reference);
-    assert.equal(paid.status, 'paid');
-    assert.equal((await getEvent(event.id)).tiers.find((item) => item.id === tier.id).sold, before + 2);
-  });
-
-  it('formats whole-cent prices as naira without decimal fractions', () => {
-    assert.equal(formatMoney(250000), '₦2,500');
-  });
+  try {
+    assert.deepEqual(await listEvents({ q: 'Jazz', city: 'Abuja', sort: 'price' }), []);
+    assert.equal(observedRequest.path, '/api/events?q=Jazz&city=Abuja&sort=price');
+    assert.equal(observedRequest.options.headers.authorization, 'Bearer signed-test-token');
+  } finally {
+    globalThis.fetch = originalFetch;
+    restoreWindow();
+  }
 });

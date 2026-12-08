@@ -37,6 +37,16 @@ function bookingFromRow(row) {
   };
 }
 
+function userFromRow(row) {
+  if (!row) return undefined;
+  return {
+    id: row.id,
+    email: row.email,
+    passwordHash: row.password_hash,
+    role: row.role,
+  };
+}
+
 export class SQLiteRepository {
   constructor(database = createDatabase()) {
     this.database = database;
@@ -44,6 +54,22 @@ export class SQLiteRepository {
 
   #ensureUser(userId) {
     this.database.prepare('INSERT OR IGNORE INTO users (id) VALUES (?)').run(userId);
+  }
+
+  async createUser(user) {
+    this.database.prepare(`
+      INSERT INTO users (id, email, password_hash, role)
+      VALUES (?, ?, ?, ?)
+    `).run(user.id, user.email, user.passwordHash, user.role);
+    return user;
+  }
+
+  async getUserByEmail(email) {
+    return userFromRow(this.database.prepare('SELECT * FROM users WHERE email = ?').get(email));
+  }
+
+  async getUserById(id) {
+    return userFromRow(this.database.prepare('SELECT * FROM users WHERE id = ?').get(id));
   }
 
   async createEvent(event) {
@@ -156,6 +182,13 @@ export class SQLiteRepository {
   async getBookingByReference(reference) {
     const row = this.database.prepare('SELECT * FROM bookings WHERE reference = ?').get(reference);
     return row ? bookingFromRow(row) : undefined;
+  }
+
+  async listBookingsForUser(userId) {
+    return this.database.prepare(
+      'SELECT * FROM bookings WHERE user_id = ? ORDER BY created_at DESC, rowid DESC',
+    ).all(userId)
+      .map(bookingFromRow);
   }
 
   async updateBooking(booking) {

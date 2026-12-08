@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f2eb">
+    <title>Sign in | Gather</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <script type="module" src="/js/pages/login.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="Gather home">
+        <span class="brand-mark" aria-hidden="true">G</span>
+        <span>gather</span>
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="/">Browse events</a>
+        <a href="/tickets.html">My tickets</a>
+      </nav>
+    </header>
+
+    <main class="page-shell narrow-shell">
+      <section class="auth-card" aria-labelledby="auth-title">
+        <p class="eyebrow">Welcome to Gather</p>
+        <h1 id="auth-title">Sign in</h1>
+        <p id="auth-intro" class="auth-intro">Sign in to find your tickets and bookings.</p>
+        <form id="auth-form" class="stacked-form">
+          <div class="field">
+            <label for="auth-email">Email address</label>
+            <input id="auth-email" name="email" type="email" autocomplete="email" required>
+          </div>
+          <div class="field">
+            <label for="auth-password">Password</label>
+            <input id="auth-password" name="password" type="password" autocomplete="current-password" required>
+          </div>
+          <div id="role-field" class="field" hidden>
+            <label for="auth-role">Account type</label>
+            <select id="auth-role" name="role">
+              <option value="attendee">Attendee</option>
+              <option value="organizer">Organizer</option>
+              <option value="staff">Staff</option>
+            </select>
+          </div>
+          <button id="auth-submit" class="button button-primary" type="submit">Sign in</button>
+        </form>
+        <p id="auth-message" class="form-message" role="status" aria-live="polite"></p>
+        <p class="auth-switch">
+          <span id="switch-copy">New here?</span>
+          <button id="auth-switch" class="button-link" type="button">Create an account</button>
+        </p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>Gather — find your people.</span>
+      <span>Build 7 · Connected app</span>
+    </footer>
+  </body>
+</html>

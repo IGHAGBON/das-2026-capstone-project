@@ -1,4 +1,5 @@
 import { DomainError } from '../domain/errors.js';
+import { requireRole, requireUser } from './guards.js';
 
 function queryBoolean(value, field) {
   if (value === null) return undefined;
@@ -22,21 +23,27 @@ function searchCriteria(url) {
 export function registerApiRoutes(router, { eventService, bookingService }) {
   router.post('/api/events', async ({ request, body }) => ({
     status: 201,
-    body: await eventService.createEvent(body, request.headers['x-user-id']),
+    body: await eventService.createEvent(body, requireRole(requireUser(request), 'organizer').id),
   }));
 
   router.post('/api/events/:id/tiers', async ({ request, params, body }) => ({
     status: 201,
-    body: await eventService.addTier(params.id, body, request.headers['x-user-id']),
+    body: await eventService.addTier(params.id, body, requireRole(requireUser(request), 'organizer').id),
   }));
 
   router.post('/api/events/:id/publish', async ({ request, params }) => ({
-    body: await eventService.publishEvent(params.id, request.headers['x-user-id']),
+    body: await eventService.publishEvent(params.id, requireRole(requireUser(request), 'organizer').id),
   }));
 
   router.post('/api/events/:id/unpublish', async ({ request, params }) => ({
-    body: await eventService.unpublishEvent(params.id, request.headers['x-user-id']),
+    body: await eventService.unpublishEvent(params.id, requireRole(requireUser(request), 'organizer').id),
   }));
+
+  router.get('/api/events/:id', async ({ params }) => {
+    const event = await eventService.getEvent(params.id);
+    if (!event) throw new DomainError('NOT_FOUND', 'Event not found');
+    return { body: event };
+  });
 
   router.get('/api/events', async ({ url }) => ({
     body: await eventService.searchEvents(searchCriteria(url), url.searchParams.get('sort') ?? 'date'),
@@ -44,14 +51,32 @@ export function registerApiRoutes(router, { eventService, bookingService }) {
 
   router.post('/api/bookings', async ({ request, body }) => ({
     status: 201,
-    body: await bookingService.bookTickets(body, request.headers['x-user-id']),
+    body: await bookingService.bookTickets(body, requireRole(requireUser(request), 'attendee').id),
+  }));
+
+  router.get('/api/bookings', async ({ request }) => ({
+    body: await bookingService.listBookings(requireRole(requireUser(request), 'attendee').id),
+  }));
+
+  router.get('/api/bookings/:reference', async ({ request, params }) => ({
+    body: await bookingService.getBooking(
+      params.reference,
+      requireRole(requireUser(request), 'attendee').id,
+    ),
   }));
 
   router.post('/api/bookings/:reference/pay', async ({ request, params, body }) => ({
-    body: await bookingService.payBooking(params.reference, request.headers['x-user-id'], body),
+    body: await bookingService.payBooking(
+      params.reference,
+      requireRole(requireUser(request), 'attendee').id,
+      body,
+    ),
   }));
 
   router.post('/api/bookings/:reference/cancel', async ({ request, params }) => ({
-    body: await bookingService.cancelBooking(params.reference, request.headers['x-user-id']),
+    body: await bookingService.cancelBooking(
+      params.reference,
+      requireRole(requireUser(request), 'attendee').id,
+    ),
   }));
 }

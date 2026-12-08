@@ -3,6 +3,23 @@ export class MemoryRepository {
   #tiers = new Map();
   #bookings = new Map();
   #bookingsByReference = new Map();
+  #users = new Map();
+  #usersByEmail = new Map();
+
+  async createUser(user) {
+    if (this.#usersByEmail.has(user.email)) throw new Error('Email already exists');
+    this.#users.set(user.id, user);
+    this.#usersByEmail.set(user.email, user);
+    return user;
+  }
+
+  async getUserByEmail(email) {
+    return this.#usersByEmail.get(email);
+  }
+
+  async getUserById(id) {
+    return this.#users.get(id);
+  }
 
   async createEvent(event) {
     this.#events.set(event.id, event);
@@ -55,6 +72,12 @@ export class MemoryRepository {
 
   async getBookingByReference(reference) {
     return this.#bookingsByReference.get(reference);
+  }
+
+  async listBookingsForUser(userId) {
+    return [...this.#bookings.values()]
+      .filter((booking) => booking.userId === userId)
+      .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
   }
 
   async updateBooking(booking) {
