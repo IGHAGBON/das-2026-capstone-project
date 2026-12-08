@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { createAppServer } from '../src/http/app.js';
+import { MemoryRepository } from '../src/repositories/memory.js';
 
 describe('REST API', () => {
   let baseUrl;
@@ -12,7 +13,7 @@ describe('REST API', () => {
       return { success: details.decline !== true };
     },
   };
-  const server = createAppServer({ paymentGateway });
+  const server = createAppServer({ paymentGateway, repository: new MemoryRepository() });
 
   async function api(path, { method = 'GET', userId, body } = {}) {
     const headers = {};

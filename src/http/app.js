@@ -5,7 +5,7 @@ import { extname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DomainError } from '../domain/errors.js';
 import { charge } from '../lib/mockPaymentGateway.js';
-import { MemoryRepository } from '../repositories/memory.js';
+import { SQLiteRepository } from '../repositories/sqlite.js';
 import { createBookingService } from '../services/bookingService.js';
 import { createEventService } from '../services/eventService.js';
 import { registerApiRoutes } from './apiRoutes.js';
@@ -110,7 +110,7 @@ async function servePublicFile(response, pathname, publicDirectory, method) {
 export function createAppServer({
   router = new Router(),
   publicDirectory = DEFAULT_PUBLIC_DIRECTORY,
-  repository = new MemoryRepository(),
+  repository = new SQLiteRepository(),
   paymentGateway = { charge },
 } = {}) {
   const eventService = createEventService(repository);

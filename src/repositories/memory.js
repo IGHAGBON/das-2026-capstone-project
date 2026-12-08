@@ -40,6 +40,13 @@ export class MemoryRepository {
     return tier;
   }
 
+  async reserveSeats(tierId, quantity) {
+    const tier = this.#tiers.get(tierId);
+    if (!tier || tier.sold + quantity > tier.capacity) return false;
+    tier.sold += quantity;
+    return true;
+  }
+
   async createBooking(booking) {
     this.#bookings.set(booking.id, booking);
     this.#bookingsByReference.set(booking.reference, booking);

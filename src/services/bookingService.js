@@ -36,18 +36,19 @@ export function createBookingService(repository, paymentGateway) {
         throw new DomainError('VALIDATION', `quantity must be between 1 and ${MAX_TICKETS_PER_BOOKING}`);
       }
 
-      const seatsLeft = tier.capacity - tier.sold;
-      if (seatsLeft < input.quantity) {
-        const message = seatsLeft === 0 ? `${tier.name} is sold out` : `Only ${seatsLeft} ticket(s) left in ${tier.name}`;
-        throw new DomainError('SOLD_OUT', message, { seatsLeft });
-      }
-
       const amountCents = tier.priceCents * input.quantity;
       if (!Number.isSafeInteger(amountCents)) {
         throw new DomainError('VALIDATION', 'Booking amount must be a whole number of cents');
       }
-      tier.sold += input.quantity;
-      await repository.updateTier(tier);
+      if (!await repository.reserveSeats(tier.id, input.quantity)) {
+        const currentTier = await repository.getTier(tier.id);
+        if (!currentTier) throw new DomainError('NOT_FOUND', 'Ticket tier not found');
+        const seatsLeft = currentTier.capacity - currentTier.sold;
+        const message = seatsLeft === 0
+          ? `${currentTier.name} is sold out`
+          : `Only ${seatsLeft} ticket(s) left in ${currentTier.name}`;
+        throw new DomainError('SOLD_OUT', message, { seatsLeft });
+      }
 
       let reference;
       do {

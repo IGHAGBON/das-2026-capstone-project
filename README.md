@@ -116,6 +116,13 @@ Read in this order:
 4. `src/domain/waitlistQueue.js`: a first-in-first-out queue built from a linked list.
 5. `scripts/demo.js`: how the pieces are used together.
 
+## Build 5: SQLite
+
+The server stores data in `data/ticketing.sqlite` and keeps it across restarts.
+Run `npm run seed` to add the sample event and ticket tier once. Run
+`npm run oversell` to send 50 concurrent booking attempts for a tier with one
+seat left and verify that exactly one booking succeeds.
+
 ### If something goes wrong
 
 | You see | Do this |
