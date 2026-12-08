@@ -3,6 +3,7 @@ export class MemoryRepository {
   #tiers = new Map();
   #bookings = new Map();
   #bookingsByReference = new Map();
+  #waitlistEntries = new Map();
   #users = new Map();
   #usersByEmail = new Map();
 
@@ -64,7 +65,15 @@ export class MemoryRepository {
     return true;
   }
 
+  async releaseSeats(tierId, quantity) {
+    const tier = this.#tiers.get(tierId);
+    if (!tier || tier.sold < quantity) return false;
+    tier.sold -= quantity;
+    return true;
+  }
+
   async createBooking(booking) {
+    booking.expiredAt ??= null;
     this.#bookings.set(booking.id, booking);
     this.#bookingsByReference.set(booking.reference, booking);
     return booking;
@@ -84,5 +93,96 @@ export class MemoryRepository {
     this.#bookings.set(booking.id, booking);
     this.#bookingsByReference.set(booking.reference, booking);
     return booking;
+  }
+
+  async compareAndSetBookingStatus(reference, expectedStatus, nextStatus) {
+    const booking = this.#bookingsByReference.get(reference);
+    if (!booking || booking.status !== expectedStatus) return false;
+    booking.status = nextStatus;
+    return true;
+  }
+
+  async listExpiredPendingBookings(cutoff) {
+    return [...this.#bookings.values()].filter(
+      (booking) => booking.status === 'pending' && booking.createdAt < cutoff,
+    );
+  }
+
+  async expirePendingBooking(reference, cutoff, expiredAt) {
+    const booking = this.#bookingsByReference.get(reference);
+    if (!booking || booking.status !== 'pending' || booking.createdAt >= cutoff) return false;
+    booking.status = 'cancelled';
+    booking.expiredAt = expiredAt;
+    return true;
+  }
+
+  async joinWaitlist(entry) {
+    const tier = this.#tiers.get(entry.tierId);
+    if (!tier) return { status: 'not_found' };
+    const alreadyActive = [...this.#waitlistEntries.values()].some(
+      (existing) => existing.tierId === entry.tierId
+        && existing.userId === entry.userId
+        && (existing.status === 'queued' || existing.status === 'offered'),
+    );
+    if (alreadyActive) return { status: 'already_on_waitlist' };
+    if (tier.sold < tier.capacity) return { status: 'not_sold_out' };
+    this.#waitlistEntries.set(entry.id, entry);
+    return { status: 'joined', entry };
+  }
+
+  async getWaitlistEntry(id) {
+    return this.#waitlistEntries.get(id);
+  }
+
+  async listActiveWaitlistEntriesForUser(userId) {
+    return [...this.#waitlistEntries.values()]
+      .filter((entry) => entry.userId === userId
+        && (entry.status === 'queued' || entry.status === 'offered'))
+      .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
+  }
+
+  async offerNextWaitlistEntry(tierId, offerExpiresAt) {
+    const tier = this.#tiers.get(tierId);
+    if (!tier || [...this.#waitlistEntries.values()].some(
+      (entry) => entry.tierId === tierId && entry.status === 'offered',
+    )) return undefined;
+
+    const entry = [...this.#waitlistEntries.values()]
+      .filter((item) => item.tierId === tierId && item.status === 'queued')
+      .sort((left, right) => left.createdAt.localeCompare(right.createdAt))[0];
+    if (!entry || tier.capacity - tier.sold < entry.quantity) return undefined;
+
+    tier.sold += entry.quantity;
+    entry.status = 'offered';
+    entry.offerExpiresAt = offerExpiresAt;
+    return entry;
+  }
+
+  async listExpiredWaitlistOffers(now) {
+    return [...this.#waitlistEntries.values()].filter(
+      (entry) => entry.status === 'offered' && entry.offerExpiresAt <= now,
+    );
+  }
+
+  async expireWaitlistOffer(id, now) {
+    const entry = this.#waitlistEntries.get(id);
+    if (!entry || entry.status !== 'offered' || entry.offerExpiresAt > now) return undefined;
+    const tier = this.#tiers.get(entry.tierId);
+    if (!tier || tier.sold < entry.quantity) return undefined;
+    entry.status = 'expired';
+    tier.sold -= entry.quantity;
+    return entry;
+  }
+
+  async acceptWaitlistOffer(id, userId, booking, now) {
+    const entry = this.#waitlistEntries.get(id);
+    if (!entry || entry.userId !== userId) return { status: 'not_found' };
+    if (entry.status !== 'offered') return { status: 'not_offered' };
+    if (entry.offerExpiresAt <= now) return { status: 'expired' };
+    entry.status = 'accepted';
+    booking.expiredAt ??= null;
+    this.#bookings.set(booking.id, booking);
+    this.#bookingsByReference.set(booking.reference, booking);
+    return { status: 'accepted', booking };
   }
 }

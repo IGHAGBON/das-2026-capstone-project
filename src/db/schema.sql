@@ -26,6 +26,23 @@ CREATE TABLE IF NOT EXISTS ticket_tiers (
   CHECK (sold >= 0 AND sold <= capacity)
 );
 
+CREATE TABLE IF NOT EXISTS waitlist_entries (
+  id TEXT PRIMARY KEY,
+  tier_id TEXT NOT NULL REFERENCES ticket_tiers(id),
+  user_id TEXT NOT NULL REFERENCES users(id),
+  quantity INTEGER NOT NULL CHECK (quantity > 0),
+  status TEXT NOT NULL CHECK (status IN ('queued', 'offered', 'accepted', 'expired')),
+  created_at TEXT NOT NULL,
+  offer_expires_at TEXT
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS waitlist_active_user_unique
+  ON waitlist_entries (tier_id, user_id)
+  WHERE status IN ('queued', 'offered');
+
+CREATE INDEX IF NOT EXISTS waitlist_queue_order
+  ON waitlist_entries (tier_id, status, created_at, id);
+
 CREATE TABLE IF NOT EXISTS bookings (
   id TEXT PRIMARY KEY,
   reference TEXT NOT NULL UNIQUE,
@@ -34,5 +51,6 @@ CREATE TABLE IF NOT EXISTS bookings (
   quantity INTEGER NOT NULL CHECK (quantity > 0),
   amount_cents INTEGER NOT NULL CHECK (amount_cents >= 0),
   status TEXT NOT NULL CHECK (status IN ('pending', 'paid', 'cancelled', 'refunded', 'checked_in')),
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  expired_at TEXT
 );

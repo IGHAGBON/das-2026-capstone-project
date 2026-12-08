@@ -248,6 +248,15 @@ select {
   flex-wrap: wrap;
 }
 
+.waitlist-card {
+  border-color: #c9d4c8;
+}
+
+.offer-countdown {
+  margin: 0;
+  color: var(--green-dark);
+}
+
 .button-secondary {
   border: 1px solid #c8d1c7;
   background: #edf2e9;

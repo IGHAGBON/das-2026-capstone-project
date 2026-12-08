@@ -50,12 +50,31 @@ export async function cancelBooking(reference) {
   return request(`/api/bookings/${encodeURIComponent(reference)}/cancel`, { method: 'POST' });
 }
 
+export async function getCancellationQuote(reference) {
+  return request(`/api/bookings/${encodeURIComponent(reference)}/refund`);
+}
+
 export async function getBooking(reference) {
   return request(`/api/bookings/${encodeURIComponent(reference)}`);
 }
 
 export async function listBookings() {
   return request('/api/bookings');
+}
+
+export async function joinWaitlist(tierId, quantity = 1) {
+  return request('/api/waitlist', {
+    method: 'POST',
+    body: { tierId, quantity },
+  });
+}
+
+export async function listWaitlistEntries() {
+  return request('/api/waitlist');
+}
+
+export async function acceptWaitlistOffer(id) {
+  return request(`/api/waitlist/${encodeURIComponent(id)}/accept`, { method: 'POST' });
 }
 
 export async function signup(input) {

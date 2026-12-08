@@ -1,4 +1,4 @@
-import { createBooking, getEvent, pay } from '../api.js';
+import { createBooking, getEvent, joinWaitlist, pay } from '../api.js';
 import { el, formatEventDate, formatMoney } from '../ui.js';
 
 const eventContent = document.querySelector('#event-content');
@@ -38,6 +38,12 @@ function tierCard(tier) {
     type: 'submit',
     disabled: soldOut,
   }, soldOut ? 'Sold out' : 'Book tickets');
+  const waitlistButton = soldOut
+    ? el('button', { className: 'button button-secondary', type: 'button' }, 'Join waitlist')
+    : undefined;
+  const waitlistMessage = soldOut
+    ? el('p', { className: 'form-message', role: 'status', 'aria-live': 'polite' })
+    : undefined;
 
   quantity.addEventListener('input', () => {
     if (quantity.value === '') return;
@@ -69,6 +75,31 @@ function tierCard(tier) {
     }
   });
 
+  waitlistButton?.addEventListener('click', async () => {
+    waitlistButton.disabled = true;
+    waitlistButton.textContent = 'Joining…';
+    waitlistMessage.textContent = '';
+    waitlistMessage.classList.remove('error-message', 'success-message');
+    try {
+      await joinWaitlist(tier.id);
+      waitlistMessage.textContent = 'You joined the waitlist for this tier.';
+      waitlistMessage.classList.add('success-message');
+    } catch (error) {
+      waitlistMessage.textContent = error.message || 'You could not join the waitlist.';
+      waitlistMessage.classList.add('error-message');
+      if (error.code === 'UNAUTHENTICATED') {
+        const destination = `${window.location.pathname}${window.location.search}`;
+        waitlistMessage.append(document.createTextNode(' '), el('a', {
+          href: `/login.html?next=${encodeURIComponent(destination)}`,
+          className: 'inline-login-link',
+        }, 'Sign in to join'));
+      }
+    } finally {
+      waitlistButton.disabled = false;
+      waitlistButton.textContent = 'Join waitlist';
+    }
+  });
+
   form.append(
     el('div', { className: 'tier-details' }, [
       el('div', {}, [
@@ -85,6 +116,12 @@ function tierCard(tier) {
       bookButton,
     ]),
   );
+  if (waitlistButton) {
+    form.append(
+      waitlistButton,
+      waitlistMessage,
+    );
+  }
   if (soldOut) form.classList.add('tier-sold-out');
   return form;
 }

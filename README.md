@@ -138,6 +138,13 @@ Keep the secret out of source control and do not reuse the example value. The
 API examples for signup, login, and authenticated requests are in
 [docs/api-examples.md](docs/api-examples.md).
 
+## Build 8: Refunds, waitlists and expiry
+
+The server runs maintenance once per minute. Unpaid booking holds and waitlist
+offers last 10 minutes; accepting an expired offer or paying for an expired
+booking is rejected immediately. Refund amounts are based on the time
+remaining before the event starts.
+
 ### If something goes wrong
 
 | You see | Do this |

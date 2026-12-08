@@ -21,6 +21,11 @@ function migrateUsers(database) {
   database.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users(email)');
 }
 
+function migrateBookings(database) {
+  const columns = new Set(database.prepare('PRAGMA table_info(bookings)').all().map((column) => column.name));
+  if (!columns.has('expired_at')) database.exec('ALTER TABLE bookings ADD COLUMN expired_at TEXT');
+}
+
 export function createDatabase(databasePath = DATABASE_PATH) {
   const resolvedPath = databasePath === ':memory:' ? databasePath : resolve(databasePath);
   if (resolvedPath !== ':memory:') mkdirSync(dirname(resolvedPath), { recursive: true });
@@ -29,5 +34,6 @@ export function createDatabase(databasePath = DATABASE_PATH) {
   database.exec('PRAGMA foreign_keys = ON');
   database.exec(SCHEMA);
   migrateUsers(database);
+  migrateBookings(database);
   return database;
 }

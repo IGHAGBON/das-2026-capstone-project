@@ -4,11 +4,15 @@ import { createServer } from 'node:http';
 import { extname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DomainError } from '../domain/errors.js';
-import { charge } from '../lib/mockPaymentGateway.js';
+import { charge, refund } from '../lib/mockPaymentGateway.js';
 import { createAuthService } from '../services/authService.js';
 import { SQLiteRepository } from '../repositories/sqlite.js';
-import { createBookingService } from '../services/bookingService.js';
+import { BOOKING_HOLD_MS, createBookingService } from '../services/bookingService.js';
 import { createEventService } from '../services/eventService.js';
+import { createSeatService } from '../services/seatService.js';
+import { createWaitlistService, WAITLIST_OFFER_MS } from '../services/waitlistService.js';
+import { createMaintenanceJob } from '../jobs/maintenance.js';
+import { systemClock } from '../lib/clock.js';
 import { registerApiRoutes } from './apiRoutes.js';
 import { registerAuthRoutes } from '../routes/auth.js';
 import { Router } from './router.js';
@@ -113,19 +117,36 @@ export function createAppServer({
   router = new Router(),
   publicDirectory = DEFAULT_PUBLIC_DIRECTORY,
   repository = new SQLiteRepository(),
-  paymentGateway = { charge },
+  paymentGateway = { charge, refund },
+  clock = systemClock,
+  bookingHoldMs = BOOKING_HOLD_MS,
+  offerTimeMs = WAITLIST_OFFER_MS,
 } = {}) {
   const authService = createAuthService(repository);
   const eventService = createEventService(repository);
-  const bookingService = createBookingService(repository, paymentGateway);
+  const seatService = createSeatService(repository);
+  const waitlistService = createWaitlistService(repository, { seatService, clock, offerTimeMs });
+  const bookingService = createBookingService(repository, paymentGateway, {
+    clock,
+    bookingHoldMs,
+    seatService,
+    waitlistService,
+  });
+  const runMaintenance = createMaintenanceJob({
+    repository,
+    seatService,
+    waitlistService,
+    clock,
+    bookingHoldMs,
+  });
 
   if (!router.match('GET', '/health')) {
     router.get('/health', () => ({ status: 200, body: { status: 'ok' } }));
   }
   registerAuthRoutes(router, { authService });
-  registerApiRoutes(router, { eventService, bookingService });
+  registerApiRoutes(router, { eventService, bookingService, waitlistService });
 
-  return createServer(async (request, response) => {
+  const server = createServer(async (request, response) => {
     try {
       const url = new URL(request.url, 'http://localhost');
       const route = router.match(request.method ?? 'GET', url.pathname);
@@ -158,6 +179,12 @@ export function createAppServer({
           INVALID_STATE: 409,
           INVALID_TRANSITION: 409,
           SOLD_OUT: 409,
+          NOT_SOLD_OUT: 409,
+          ALREADY_ON_WAITLIST: 409,
+          OFFER_EXPIRED: 409,
+          BOOKING_EXPIRED: 409,
+          EVENT_STARTED: 409,
+          PAYMENT_REFUND_FAILED: 502,
         }[error.code] ?? 400;
         sendError(response, status, error.code, error.message);
         return;
@@ -165,4 +192,6 @@ export function createAppServer({
       sendError(response, 500, 'INTERNAL_ERROR', 'An unexpected error occurred');
     }
   });
+  server.runMaintenance = runMaintenance;
+  return server;
 }

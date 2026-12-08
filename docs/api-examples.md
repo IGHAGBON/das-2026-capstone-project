@@ -40,7 +40,7 @@ curl http://localhost:3000/api/auth/me \
 curl -X POST http://localhost:3000/api/events \
   -H 'content-type: application/json' \
   -H "Authorization: Bearer $ORGANIZER_TOKEN" \
-  -d '{"title":"Lagos Concert","city":"Lagos","venue":"Civic Hall","startsAt":"2026-12-05T17:00:00Z"}'
+  -d '{"title":"Lagos Concert","city":"Lagos","venue":"Civic Hall","startsAt":"2027-12-05T17:00:00Z"}'
 ```
 
 Set `EVENT_ID` to the returned event `id`.
@@ -66,7 +66,7 @@ curl -X POST "http://localhost:3000/api/events/$EVENT_ID/publish" \
 ## Search published events
 
 ```bash
-curl 'http://localhost:3000/api/events?q=concert&city=lagos&from=2026-12-01&to=2026-12-05&maxPriceCents=15000&onlyAvailable=true&sort=price'
+curl 'http://localhost:3000/api/events?q=concert&city=lagos&from=2027-12-01&to=2027-12-05&maxPriceCents=15000&onlyAvailable=true&sort=price'
 ```
 
 Sort options are `date`, `price` and `availability`.
@@ -115,12 +115,48 @@ curl -X POST "http://localhost:3000/api/bookings/$BOOKING_REFERENCE/pay" \
 Set `decline` to `true` to simulate a declined payment. The mock gateway
 receives no card data.
 
-## Cancel an unpaid booking
+## Preview a cancellation refund
+
+```bash
+curl "http://localhost:3000/api/bookings/$BOOKING_REFERENCE/refund" \
+  -H "Authorization: Bearer $ATTENDEE_TOKEN"
+```
+
+The response contains `refundAmountCents`. Paid bookings receive 100% at least
+7 days before the event, 50% at least 2 days before, and 0% closer to the event.
+
+## Cancel a booking
 
 ```bash
 curl -X POST "http://localhost:3000/api/bookings/$BOOKING_REFERENCE/cancel" \
   -H "Authorization: Bearer $ATTENDEE_TOKEN"
 ```
+
+## Join a sold-out waitlist
+
+`TIER_ID` must be sold out for this request to succeed.
+
+```bash
+curl -X POST http://localhost:3000/api/waitlist \
+  -H 'content-type: application/json' \
+  -H "Authorization: Bearer $ATTENDEE_TOKEN" \
+  -d "{\"tierId\":\"$TIER_ID\",\"quantity\":1}"
+```
+
+The response contains the waitlist entry `id`. `GET /api/waitlist` lists your
+queued entries and any active offers.
+
+## Accept a waitlist offer
+
+Set `WAITLIST_ENTRY_ID` to an offered entry's `id`:
+
+```bash
+curl -X POST "http://localhost:3000/api/waitlist/$WAITLIST_ENTRY_ID/accept" \
+  -H "Authorization: Bearer $ATTENDEE_TOKEN"
+```
+
+Accepting creates a pending booking; complete payment before its booking hold expires.
+Booking holds and waitlist offers each last 10 minutes.
 
 ## Unpublish an event
 

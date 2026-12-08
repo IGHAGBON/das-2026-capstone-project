@@ -28,3 +28,10 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 - **What I asked:** Build an in-memory REST API with repository and service layers, mock payment, event search, booking, payment, cancellation, examples, and real-server tests.
 - **What came back:** Added async memory storage, injected services and payment gateway, HTTP routes, curl examples, and end-to-end API coverage.
 - **What was wrong (or "nothing"):** The route list omitted unpublishing even though Build 4 carries S04 through the API. Added the unpublish endpoint and verified that it removes the event from public search.
+
+## Build 8
+
+### Prompt 1: Build 8 prompt (docs/build-8.md)
+- **What I asked:** Add controllable time, refund tiers, once-only paid cancellation, FIFO waitlist offers, expiry maintenance, UI actions, and boundary tests.
+- **What came back:** Added the refund policy, cancellable booking holds, persisted waitlist offers, attendee endpoints and UI, scheduled maintenance, and tests for the specified boundaries and expiry cases.
+- **What was wrong (or "nothing"):** The first waitlist implementation used random IDs to break timestamp ties, which could violate FIFO; ordering now preserves insertion order. Expired holds also needed a persisted expiry marker so payment can return `BOOKING_EXPIRED` while the booking remains `cancelled`.

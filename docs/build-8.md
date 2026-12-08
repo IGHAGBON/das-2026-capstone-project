@@ -6,6 +6,13 @@
 
 **You practise:** unit and integration tests, boundary cases, a controllable clock, scheduled jobs, debugging method.
 
+## Runtime defaults
+
+Booking holds and waitlist offers each last 10 minutes. The server runs
+maintenance once per minute, so an expired hold or offer may be processed up
+to one interval after its deadline; acceptance and payment still reject an
+already-expired offer or booking immediately.
+
 **Done when**
 - Tests cover every refund boundary, cancelling twice, waitlist order, an offer expiring and passing to the next person, and an unpaid hold expiring.
 - The website shows the refund amount before you confirm a cancel, offers "Join waitlist" on sold-out tiers, and shows offers with a countdown.

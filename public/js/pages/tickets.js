@@ -1,9 +1,18 @@
-import { cancelBooking, getCurrentUser, listBookings, pay } from '../api.js';
+import {
+  acceptWaitlistOffer,
+  cancelBooking,
+  getCancellationQuote,
+  getCurrentUser,
+  listBookings,
+  listWaitlistEntries,
+  pay,
+} from '../api.js';
 import { clearSession } from '../session.js';
 import { el, formatEventDate, formatMoney } from '../ui.js';
 
 const status = document.querySelector('#tickets-status');
 const ticketList = document.querySelector('#ticket-list');
+let offerCountdownInterval;
 
 function showError(error) {
   status.textContent = error.message || 'Your tickets could not be loaded.';
@@ -44,18 +53,52 @@ function bookingCard(booking) {
     }, 'View event'));
   }
 
-  if (booking.status === 'pending') {
+  if (booking.status === 'pending' || booking.status === 'paid') {
     const actions = el('div', { className: 'ticket-actions' });
-    const payButton = el('button', { className: 'button button-primary', type: 'button' }, 'Pay now');
+    if (booking.status === 'pending') {
+      const payButton = el('button', { className: 'button button-primary', type: 'button' }, 'Pay now');
+      payButton.addEventListener('click', () => runAction(payButton, async () => pay(booking.reference)));
+      actions.append(payButton);
+    }
     const cancelButton = el('button', { className: 'button button-secondary', type: 'button' }, 'Cancel booking');
-    payButton.addEventListener('click', () => runAction(payButton, async () => pay(booking.reference)));
-    cancelButton.addEventListener('click', () => {
-      if (window.confirm('Cancel this pending booking?')) {
-        runAction(cancelButton, async () => cancelBooking(booking.reference));
-      }
-    });
-    actions.append(payButton, cancelButton);
+    cancelButton.addEventListener('click', () => cancelWithRefundPreview(cancelButton, booking));
+    actions.append(cancelButton);
     card.append(actions);
+  }
+  return card;
+}
+
+function waitlistCard(entry) {
+  const isOffered = entry.status === 'offered';
+  const card = el('article', { className: 'ticket-card waitlist-card' }, [
+    el('div', { className: 'ticket-card-heading' }, [
+      el('div', {}, [
+        el('p', { className: 'eyebrow' }, entry.eventTitle ?? 'Event'),
+        el('h2', {}, entry.tierName ?? 'Ticket tier'),
+      ]),
+      el('span', { className: `booking-status status-${entry.status}` }, isOffered ? 'Offer' : 'Waitlist'),
+    ]),
+    el('p', { className: 'muted-copy' }, `${entry.quantity} ticket${entry.quantity === 1 ? '' : 's'} requested`),
+  ]);
+  if (isOffered) {
+    const countdown = el('p', {
+      className: 'countdown offer-countdown',
+      role: 'status',
+      'aria-live': 'polite',
+      dataset: { offerExpiresAt: entry.offerExpiresAt },
+    });
+    const acceptButton = el('button', {
+      className: 'button button-primary',
+      type: 'button',
+      dataset: { offerId: entry.id },
+    }, 'Accept offer');
+    acceptButton.addEventListener('click', () => runAction(
+      acceptButton,
+      async () => acceptWaitlistOffer(entry.id),
+    ));
+    card.append(countdown, acceptButton);
+  } else {
+    card.append(el('p', { className: 'muted-copy' }, 'We will notify you here if seats become available.'));
   }
   return card;
 }
@@ -68,12 +111,52 @@ async function runAction(button, action) {
     await loadTickets();
   } catch (error) {
     button.disabled = false;
-    button.textContent = 'Try again';
-    showError(error);
+    button.textContent = button.dataset.offerId ? 'Accept offer' : 'Try again';
+    if (error.code === 'OFFER_EXPIRED') {
+      await loadTickets();
+    }
+    status.textContent = error.message || 'That action could not be completed.';
+    status.classList.add('error-message');
+  }
+}
+
+async function cancelWithRefundPreview(button, booking) {
+  button.disabled = true;
+  button.textContent = 'Checking refund…';
+  try {
+    const quote = await getCancellationQuote(booking.reference);
+    const confirmed = window.confirm(
+      `Cancel this booking? The refund amount is ${formatMoney(quote.refundAmountCents)}.`,
+    );
+    if (!confirmed) return;
+    await cancelBooking(booking.reference);
+    await loadTickets();
+  } catch (error) {
+    status.textContent = error.message || 'The booking could not be cancelled.';
+    status.classList.add('error-message');
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Cancel booking';
+  }
+}
+
+function updateOfferCountdowns() {
+  const now = Date.now();
+  for (const countdown of ticketList.querySelectorAll('[data-offer-expires-at]')) {
+    const secondsLeft = Math.max(
+      0,
+      Math.ceil((Date.parse(countdown.dataset.offerExpiresAt) - now) / 1000),
+    );
+    const minutes = Math.floor(secondsLeft / 60);
+    const seconds = String(secondsLeft % 60).padStart(2, '0');
+    countdown.textContent = secondsLeft > 0
+      ? `Offer expires in ${minutes}:${seconds}`
+      : 'This offer has expired. Accept to refresh the waitlist.';
   }
 }
 
 async function loadTickets() {
+  if (offerCountdownInterval) window.clearInterval(offerCountdownInterval);
   status.classList.remove('error-message');
   status.textContent = 'Loading your tickets…';
   ticketList.replaceChildren();
@@ -84,14 +167,24 @@ async function loadTickets() {
       error.code = 'FORBIDDEN';
       throw error;
     }
-    const bookings = await listBookings();
-    if (bookings.length === 0) {
+    const [bookings, waitlistEntries] = await Promise.all([
+      listBookings(),
+      listWaitlistEntries(),
+    ]);
+    if (bookings.length === 0 && waitlistEntries.length === 0) {
       status.textContent = 'No bookings yet.';
       ticketList.append(el('a', { href: '/', className: 'button button-primary' }, 'Find an event'));
       return;
     }
-    status.textContent = `${bookings.length} booking${bookings.length === 1 ? '' : 's'} in your account`;
-    ticketList.replaceChildren(...bookings.map(bookingCard));
+    status.textContent = `${bookings.length} booking${bookings.length === 1 ? '' : 's'} · ${waitlistEntries.length} waitlist entr${waitlistEntries.length === 1 ? 'y' : 'ies'}`;
+    ticketList.replaceChildren(
+      ...bookings.map(bookingCard),
+      ...waitlistEntries.map(waitlistCard),
+    );
+    if (waitlistEntries.some((entry) => entry.status === 'offered')) {
+      updateOfferCountdowns();
+      offerCountdownInterval = window.setInterval(updateOfferCountdowns, 1000);
+    }
   } catch (error) {
     if (error.code === 'UNAUTHENTICATED') clearSession();
     showError(error);
