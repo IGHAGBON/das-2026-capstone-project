@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f2eb">
+    <title>Staff check-in | Gather</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <script type="module" src="/js/pages/checkin.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="Gather home">
+        <span class="brand-mark" aria-hidden="true">G</span>
+        <span>gather</span>
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="/">Browse events</a>
+        <a href="/tickets.html">My tickets</a>
+        <a href="/login.html">Sign in</a>
+      </nav>
+    </header>
+
+    <main class="page-shell narrow-shell">
+      <section class="auth-card" aria-labelledby="checkin-title">
+        <p class="eyebrow">Door staff</p>
+        <h1 id="checkin-title">Check in a ticket</h1>
+        <p class="auth-intro">Sign in with a staff account. Enter the event ID, then paste or scan the ticket QR code.</p>
+        <form id="checkin-form" class="stacked-form">
+          <div class="field">
+            <label for="event-id">Event ID</label>
+            <input id="event-id" name="eventId" type="text" required autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="ticket-code">Ticket code</label>
+            <textarea id="ticket-code" name="code" rows="4" required autocomplete="off"></textarea>
+          </div>
+          <div class="ticket-actions">
+            <button id="checkin-submit" class="button button-primary" type="submit">Check in</button>
+            <button id="scan-button" class="button button-secondary" type="button">Scan with camera</button>
+          </div>
+        </form>
+        <video id="scanner-video" class="scanner-video" muted playsinline hidden></video>
+        <p id="checkin-message" class="form-message" role="status" aria-live="polite"></p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>Gather — find your people.</span>
+      <span>Build 9 · Staff check-in</span>
+    </footer>
+  </body>
+</html>

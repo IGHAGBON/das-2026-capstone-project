@@ -35,6 +35,7 @@ function bookingFromRow(row) {
     status: row.status,
     createdAt: row.created_at,
     expiredAt: row.expired_at,
+    checkedInAt: row.check_in_at,
   };
 }
 
@@ -252,6 +253,19 @@ export class SQLiteRepository {
       UPDATE bookings SET status = ? WHERE reference = ? AND status = ?
     `).run(nextStatus, reference, expectedStatus);
     return result.changes > 0;
+  }
+
+  async checkInPaidBooking(reference, eventId, checkedInAt) {
+    const result = this.database.prepare(`
+      UPDATE bookings
+      SET status = 'checked_in', check_in_at = ?
+      WHERE reference = ? AND status = 'paid'
+        AND EXISTS (
+          SELECT 1 FROM ticket_tiers
+          WHERE ticket_tiers.id = bookings.tier_id AND ticket_tiers.event_id = ?
+        )
+    `).run(checkedInAt, reference, eventId);
+    return result.changes === 1;
   }
 
   async listExpiredPendingBookings(cutoff) {

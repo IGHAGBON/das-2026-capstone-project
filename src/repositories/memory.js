@@ -102,6 +102,16 @@ export class MemoryRepository {
     return true;
   }
 
+  async checkInPaidBooking(reference, eventId, checkedInAt) {
+    const booking = this.#bookingsByReference.get(reference);
+    if (!booking || booking.status !== 'paid') return false;
+    const tier = this.#tiers.get(booking.tierId);
+    if (!tier || tier.eventId !== eventId) return false;
+    booking.status = 'checked_in';
+    booking.checkedInAt = checkedInAt;
+    return true;
+  }
+
   async listExpiredPendingBookings(cutoff) {
     return [...this.#bookings.values()].filter(
       (booking) => booking.status === 'pending' && booking.createdAt < cutoff,

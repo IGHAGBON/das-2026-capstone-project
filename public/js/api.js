@@ -16,6 +16,7 @@ async function request(path, { method = 'GET', body } = {}) {
     const error = new Error(payload?.error?.message ?? 'The request could not be completed');
     error.code = payload?.error?.code ?? 'REQUEST_FAILED';
     error.status = response.status;
+    error.firstUsedAt = payload?.error?.firstUsedAt;
     if (error.code === 'UNAUTHENTICATED') clearSession();
     throw error;
   }
@@ -88,6 +89,13 @@ export async function login(input) {
 export async function getCurrentUser() {
   const result = await request('/api/auth/me');
   return result.user;
+}
+
+export async function checkIn(code, eventId) {
+  return request('/api/checkin', {
+    method: 'POST',
+    body: { code, eventId },
+  });
 }
 
 export async function createEvent(input) {

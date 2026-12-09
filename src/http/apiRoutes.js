@@ -20,7 +20,12 @@ function searchCriteria(url) {
   };
 }
 
-export function registerApiRoutes(router, { eventService, bookingService, waitlistService }) {
+export function registerApiRoutes(router, { eventService, bookingService, waitlistService, checkinService }) {
+  router.post('/api/checkin', async ({ request, body }) => {
+    requireRole(requireUser(request), 'staff');
+    return { body: await checkinService.checkIn(body) };
+  });
+
   router.post('/api/events', async ({ request, body }) => ({
     status: 201,
     body: await eventService.createEvent(body, requireRole(requireUser(request), 'organizer').id),

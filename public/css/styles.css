@@ -243,6 +243,48 @@ select {
   overflow-wrap: anywhere;
 }
 
+.ticket-qr {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.ticket-qr canvas {
+  width: min(100%, 256px);
+  height: auto;
+  border: 8px solid #fff;
+  image-rendering: pixelated;
+}
+
+.ticket-qr p {
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.scanner-video {
+  width: 100%;
+  margin-top: 20px;
+  border-radius: 12px;
+  background: #17231f;
+}
+
+.field textarea {
+  width: 100%;
+  min-height: 100px;
+  padding: 12px 13px;
+  border: 1px solid #d5d9d1;
+  border-radius: 9px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+
+.field textarea:focus {
+  outline: 3px solid rgba(126, 171, 82, 0.45);
+  outline-offset: 2px;
+}
+
 .ticket-actions {
   justify-content: flex-start;
   flex-wrap: wrap;

@@ -35,3 +35,10 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 - **What I asked:** Add controllable time, refund tiers, once-only paid cancellation, FIFO waitlist offers, expiry maintenance, UI actions, and boundary tests.
 - **What came back:** Added the refund policy, cancellable booking holds, persisted waitlist offers, attendee endpoints and UI, scheduled maintenance, and tests for the specified boundaries and expiry cases.
 - **What was wrong (or "nothing"):** The first waitlist implementation used random IDs to break timestamp ties, which could violate FIFO; ordering now preserves insertion order. Expired holds also needed a persisted expiry marker so payment can return `BOOKING_EXPIRED` while the booking remains `cancelled`.
+
+## Build 9
+
+### Prompt 1: Build 9 prompt (docs/build-9.md)
+- **What I asked:** Add signed QR tickets, staff-only check-in, atomic duplicate prevention, security headers, IP rate limits, CI, security documentation, and tests.
+- **What came back:** Added separate HMAC ticket tokens, one-statement check-in updates, paid-ticket QR rendering, staff check-in UI, request protections, CI, and focused tests.
+- **What was wrong (or "nothing"):** The requested `public/js/qr.js` vendor file was missing, so a dependency-free local QR encoder was added. Staff/event assignments also do not exist; following clarification, check-in requires an event ID and verifies it against the booking, but does not enforce assignments.

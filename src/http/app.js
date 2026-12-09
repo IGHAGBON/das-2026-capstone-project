@@ -13,9 +13,12 @@ import { createSeatService } from '../services/seatService.js';
 import { createWaitlistService, WAITLIST_OFFER_MS } from '../services/waitlistService.js';
 import { createMaintenanceJob } from '../jobs/maintenance.js';
 import { systemClock } from '../lib/clock.js';
+import { createRateLimiter } from '../lib/rateLimit.js';
+import { createCheckinService } from '../services/checkinService.js';
 import { registerApiRoutes } from './apiRoutes.js';
 import { registerAuthRoutes } from '../routes/auth.js';
 import { Router } from './router.js';
+import { setSecurityHeaders } from './securityHeaders.js';
 
 const DEFAULT_PUBLIC_DIRECTORY = fileURLToPath(new URL('../../public/', import.meta.url));
 const CONTENT_TYPES = {
@@ -37,8 +40,8 @@ function sendJson(response, status, body) {
   response.end(JSON.stringify(body));
 }
 
-function sendError(response, status, code, message) {
-  sendJson(response, status, { error: { code, message } });
+function sendError(response, status, code, message, details = {}) {
+  sendJson(response, status, { error: { code, message, ...details } });
 }
 
 async function readJsonBody(request) {
@@ -132,6 +135,9 @@ export function createAppServer({
     seatService,
     waitlistService,
   });
+  const checkinService = createCheckinService(repository, { clock });
+  const loginLimiter = createRateLimiter({ limit: 10, windowMs: 15 * 60 * 1000 });
+  const checkinLimiter = createRateLimiter({ limit: 30, windowMs: 60 * 1000 });
   const runMaintenance = createMaintenanceJob({
     repository,
     seatService,
@@ -144,12 +150,22 @@ export function createAppServer({
     router.get('/health', () => ({ status: 200, body: { status: 'ok' } }));
   }
   registerAuthRoutes(router, { authService });
-  registerApiRoutes(router, { eventService, bookingService, waitlistService });
+  registerApiRoutes(router, { eventService, bookingService, waitlistService, checkinService });
 
   const server = createServer(async (request, response) => {
+    setSecurityHeaders(response);
     try {
       const url = new URL(request.url, 'http://localhost');
       const route = router.match(request.method ?? 'GET', url.pathname);
+      if (request.method === 'POST' && (url.pathname === '/api/auth/login' || url.pathname === '/api/checkin')) {
+        const limiter = url.pathname === '/api/auth/login' ? loginLimiter : checkinLimiter;
+        const result = limiter.consume(request.socket.remoteAddress ?? 'unknown');
+        if (!result.allowed) {
+          response.setHeader('Retry-After', String(result.retryAfterSeconds));
+          sendError(response, 429, 'RATE_LIMITED', 'Too many attempts. Try again later.');
+          return;
+        }
+      }
       const body = await readJsonBody(request);
 
       if (route) {
@@ -185,8 +201,13 @@ export function createAppServer({
           BOOKING_EXPIRED: 409,
           EVENT_STARTED: 409,
           PAYMENT_REFUND_FAILED: 502,
+          DUPLICATE: 409,
+          WRONG_EVENT: 409,
         }[error.code] ?? 400;
-        sendError(response, status, error.code, error.message);
+        const details = error.code === 'DUPLICATE'
+          ? { firstUsedAt: error.details.firstUsedAt }
+          : {};
+        sendError(response, status, error.code, error.message, details);
         return;
       }
       sendError(response, 500, 'INTERNAL_ERROR', 'An unexpected error occurred');

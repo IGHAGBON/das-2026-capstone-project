@@ -24,6 +24,7 @@ function migrateUsers(database) {
 function migrateBookings(database) {
   const columns = new Set(database.prepare('PRAGMA table_info(bookings)').all().map((column) => column.name));
   if (!columns.has('expired_at')) database.exec('ALTER TABLE bookings ADD COLUMN expired_at TEXT');
+  if (!columns.has('check_in_at')) database.exec('ALTER TABLE bookings ADD COLUMN check_in_at TEXT');
 }
 
 export function createDatabase(databasePath = DATABASE_PATH) {

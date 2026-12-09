@@ -52,5 +52,6 @@ CREATE TABLE IF NOT EXISTS bookings (
   amount_cents INTEGER NOT NULL CHECK (amount_cents >= 0),
   status TEXT NOT NULL CHECK (status IN ('pending', 'paid', 'cancelled', 'refunded', 'checked_in')),
   created_at TEXT NOT NULL,
-  expired_at TEXT
+  expired_at TEXT,
+  check_in_at TEXT
 );

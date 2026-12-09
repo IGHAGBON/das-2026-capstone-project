@@ -9,6 +9,7 @@ import {
 } from '../api.js';
 import { clearSession } from '../session.js';
 import { el, formatEventDate, formatMoney } from '../ui.js';
+import { renderQrCode } from '../qr.js';
 
 const status = document.querySelector('#tickets-status');
 const ticketList = document.querySelector('#ticket-list');
@@ -46,6 +47,23 @@ function bookingCard(booking) {
     ]),
     el('p', { className: 'booking-reference-line' }, `Reference: ${booking.reference}`),
   ]);
+  if (booking.status === 'paid' && booking.ticketToken) {
+    const qrSection = el('section', { className: 'ticket-qr', 'aria-label': 'Ticket QR code' });
+    const canvas = el('canvas', {
+      width: 256,
+      height: 256,
+      role: 'img',
+      'aria-label': `QR code for booking ${booking.reference}`,
+    });
+    try {
+      renderQrCode(canvas, booking.ticketToken);
+      qrSection.append(canvas, el('p', { className: 'muted-copy' }, 'Show this code at the door.'));
+    } catch (error) {
+      console.error('Ticket QR code could not be rendered:', error);
+      qrSection.append(el('p', { className: 'error-message' }, 'Ticket QR code could not be rendered.'));
+    }
+    card.append(qrSection);
+  }
   if (booking.eventId) {
     card.append(el('a', {
       className: 'text-link',

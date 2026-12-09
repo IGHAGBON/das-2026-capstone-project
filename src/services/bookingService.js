@@ -3,6 +3,7 @@ import { DomainError } from '../domain/errors.js';
 import { calculateRefund } from '../domain/refundPolicy.js';
 import { newId, referenceCode } from '../domain/ids.js';
 import { systemClock } from '../lib/clock.js';
+import { signTicketToken } from '../lib/ticketToken.js';
 import { createSeatService } from './seatService.js';
 import { createWaitlistService } from './waitlistService.js';
 
@@ -64,6 +65,9 @@ export function createBookingService(
         const event = tier ? await repository.getEvent(tier.eventId) : undefined;
         return {
           ...booking,
+          ...(booking.status === 'paid' ? {
+            ticketToken: signTicketToken(booking.reference, { now: clock.now() }),
+          } : {}),
           tierName: tier?.name,
           eventId: event?.id,
           eventTitle: event?.title,

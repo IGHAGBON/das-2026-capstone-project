@@ -145,6 +145,19 @@ offers last 10 minutes; accepting an expired offer or paying for an expired
 booking is rejected immediately. Refund amounts are based on the time
 remaining before the event starts.
 
+## Build 9: Ticket check-in and security
+
+Set both `JWT_SECRET` and `TICKET_TOKEN_SECRET` before starting the server.
+Each must be a private value of at least 32 characters, and they must not be
+the same. Copy `.env.example` as a reminder of the required names, then set
+the real values in the process environment; `.env` files are ignored by Git.
+Paid bookings display a signed QR code on `/tickets.html`. Staff use
+`/checkin.html`, enter the event ID, then paste a ticket code or scan it with a
+camera in browsers that provide `BarcodeDetector` and camera access. Pasting
+the code remains available otherwise. The server verifies the event ID against
+the ticket before admitting it. This build checks the staff role but does not
+model staff-to-event assignments.
+
 ### If something goes wrong
 
 | You see | Do this |
