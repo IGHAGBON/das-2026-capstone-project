@@ -67,6 +67,9 @@ describe('REST API', () => {
     assert.equal(createResponse.status, 201);
     assert.equal(event.status, 'draft');
     assert.equal((await api('/api/events')).payload.length, 0);
+    assert.equal((await api(`/api/events/${event.id}`, { token: organizerToken })).payload.status, 'draft');
+    assert.equal((await api(`/api/events/${event.id}`, { token: attendeeToken })).response.status, 404);
+    assert.equal((await api('/api/my/events', { token: organizerToken })).payload.events[0].status, 'draft');
 
     const { response: tierResponse, payload: tier } = await api(`/api/events/${event.id}/tiers`, {
       method: 'POST',

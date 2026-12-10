@@ -1,6 +1,7 @@
 import { newId } from '../domain/ids.js';
 import { DomainError } from '../domain/errors.js';
 import { searchEvents, summarizeEvent } from '../domain/eventSearch.js';
+import { requireDate } from '../domain/validation.js';
 
 function requireText(value, field) {
   if (typeof value !== 'string' || value.trim() === '') {
@@ -38,10 +39,7 @@ export function createEventService(repository) {
     async createEvent(input = {}, organizerId) {
       input = requireObject(input);
       const ownerId = requireUserId(organizerId);
-      const startsAt = new Date(input.startsAt);
-      if (Number.isNaN(startsAt.getTime())) {
-        throw new DomainError('VALIDATION', 'startsAt must be a valid date');
-      }
+      const startsAt = requireDate(input.startsAt, 'startsAt');
 
       const event = {
         id: newId(),
@@ -49,7 +47,7 @@ export function createEventService(repository) {
         title: requireText(input.title, 'Title'),
         city: requireText(input.city, 'City'),
         venue: input.venue === undefined ? '' : String(input.venue).trim(),
-        startsAt: startsAt.toISOString(),
+        startsAt,
         status: 'draft',
         tierIds: [],
       };

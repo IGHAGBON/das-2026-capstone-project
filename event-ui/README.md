@@ -13,7 +13,7 @@ Two terminals. In the repo root:
 
 In this folder:
 
-    npm install
+    npm ci
     npm run dev       # website on http://localhost:5173
 
 Vite forwards `/api` to the Node server (see `vite.config.js`), so the browser only talks to one address.
@@ -30,8 +30,8 @@ Vite forwards `/api` to the Node server (see `vite.config.js`), so the browser o
 ## Notes
 
 - Money is whole cents. Only `src/lib/format.js` turns it into text.
-- Until login arrives, `api.js` sends a fixed `x-user-id`.
-- The server does not send a hold-until time yet, so `api.js` works it out from the creation time plus 10 minutes. The countdown only disables Pay: the server does not release held seats yet.
+- The API module sends the saved bearer token and clears expired sessions.
+- The server does not send a hold-until time, so `api.js` works it out from the creation time plus 10 minutes. The server still enforces expiry itself.
 - `npm run build` writes `dist/`. Serving it from the Node server comes later.
 
 ## Build 9: accounts and roles
@@ -39,7 +39,7 @@ Vite forwards `/api` to the Node server (see `vite.config.js`), so the browser o
 The app now has login and signup. Start the API with a secret so logins survive restarts:
 
 ```
-AUTH_SECRET=some-long-random-text npm start      # in the repo root
+AUTH_SECRET=some-private-random-value-at-least-32-characters npm start # in the repo root
 npm run dev                                       # in event-ui
 ```
 

@@ -17,6 +17,16 @@ it('persists repository records and enforces the ticket sold limit', async (t) =
   });
 
   const repository = new SQLiteRepository(database);
+  const organizer = {
+    id: 'organizer-1',
+    name: 'Demo Organizer',
+    email: 'organizer@example.test',
+    passwordHash: 'test-hash',
+    role: 'organizer',
+  };
+  await repository.createUser(organizer);
+  assert.deepEqual(await repository.getUserByEmail(organizer.email), organizer);
+
   const event = {
     id: 'event-1',
     organizerId: 'organizer-1',

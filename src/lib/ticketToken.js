@@ -6,8 +6,9 @@ function getSecret() {
   if (typeof secret !== 'string' || Buffer.byteLength(secret, 'utf8') < 32) {
     throw new Error('TICKET_TOKEN_SECRET must be set to at least 32 characters');
   }
-  if (secret === process.env.JWT_SECRET) {
-    throw new Error('TICKET_TOKEN_SECRET must be different from JWT_SECRET');
+  const loginSecret = process.env.JWT_SECRET ?? process.env.AUTH_SECRET;
+  if (secret === loginSecret) {
+    throw new Error('TICKET_TOKEN_SECRET must be different from the login-token secret');
   }
   return secret;
 }

@@ -205,7 +205,7 @@ npm start
 
 Open http://localhost:3000/docs for the API endpoint reference. It is built from the OpenAPI document in `src/http/openapi.js`, served at `/openapi.json`; update that file whenever you change a route. Use Hoppscotch or the examples below to send test requests.
 
-To use Hoppscotch, import `docs/hoppscotch/build-4.collection.json` (Collections, then Import, then Hoppscotch) and `docs/hoppscotch/local.environment.json` (Environments, then Import), select the environment, and run the folders in order. Each request saves the ids that the next one needs. You can also import `docs/openapi.json` into Hoppscotch, Postman or Insomnia; regenerate it with `npm run export:openapi`.
+For Hoppscotch, Postman or Insomnia, import `docs/openapi.json`; regenerate it with `npm run export:openapi`. The bundled Build 4 Hoppscotch collection is kept for historical reference and uses the retired `x-user-id` authentication, so it does not work with the current bearer-token API.
 
 For a walkthrough in the terminal, follow [docs/api-examples.md](docs/api-examples.md): every call, with `curl`, in the order create, publish, book, pay.
 
