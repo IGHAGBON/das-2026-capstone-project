@@ -186,6 +186,6 @@ describe('authentication and authorization', () => {
     assert.equal(privateCancel.payload.error.code, 'NOT_FOUND');
 
     const ownBookings = await api('/api/bookings', { token: secondAttendeeToken });
-    assert.deepEqual(ownBookings.payload, []);
+    assert.deepEqual(ownBookings.payload.bookings, []);
   });
 });

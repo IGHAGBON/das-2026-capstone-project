@@ -10,6 +10,10 @@ export function requireUser(request) {
   return { id: claims.sub, email: claims.email, role: claims.role };
 }
 
+export function optionalUser(request) {
+  return request.headers.authorization === undefined ? undefined : requireUser(request);
+}
+
 export function requireRole(user, ...roles) {
   if (!roles.includes(user.role)) {
     throw new DomainError('FORBIDDEN', 'You do not have permission to perform this action');

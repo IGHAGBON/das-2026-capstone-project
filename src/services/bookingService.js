@@ -72,6 +72,14 @@ export function createBookingService(
           eventId: event?.id,
           eventTitle: event?.title,
           startsAt: event?.startsAt,
+          ...(event ? {
+            event: {
+              title: event.title,
+              city: event.city,
+              venue: event.venue,
+              startsAt: event.startsAt,
+            },
+          } : {}),
         };
       }));
     },

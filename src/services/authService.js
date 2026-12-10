@@ -15,7 +15,12 @@ function requireObject(value) {
 }
 
 function publicUser(user) {
-  return { id: user.id, email: user.email, role: user.role };
+  return {
+    id: user.id,
+    ...(user.name ? { name: user.name } : {}),
+    email: user.email,
+    role: user.role,
+  };
 }
 
 function normalizeEmail(value) {
@@ -45,6 +50,7 @@ export function createAuthService(repository) {
 
       const user = {
         id: newId(),
+        ...(typeof input.name === 'string' && input.name.trim() ? { name: input.name.trim() } : {}),
         email,
         passwordHash: await hashPassword(input.password),
         role,

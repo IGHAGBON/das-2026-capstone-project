@@ -43,6 +43,7 @@ function userFromRow(row) {
   if (!row) return undefined;
   return {
     id: row.id,
+    name: row.name ?? '',
     email: row.email,
     passwordHash: row.password_hash,
     role: row.role,
@@ -85,9 +86,9 @@ export class SQLiteRepository {
 
   async createUser(user) {
     this.database.prepare(`
-      INSERT INTO users (id, email, password_hash, role)
-      VALUES (?, ?, ?, ?)
-    `).run(user.id, user.email, user.passwordHash, user.role);
+      INSERT INTO users (id, name, email, password_hash, role)
+      VALUES (?, ?, ?, ?, ?)
+    `).run(user.id, user.name ?? '', user.email, user.passwordHash, user.role);
     return user;
   }
 
@@ -114,6 +115,10 @@ export class SQLiteRepository {
       event.status,
     );
     return event;
+  }
+
+  close() {
+    this.database.close();
   }
 
   async getEvent(id) {

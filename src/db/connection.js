@@ -1,15 +1,15 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
+import { DATABASE_PATH as CONFIG_DATABASE_PATH } from '../config.js';
 
-export const DATABASE_PATH = process.env.DATABASE_PATH
-  ?? fileURLToPath(new URL('../../data/ticketing.sqlite', import.meta.url));
+export const DATABASE_PATH = process.env.DATABASE_PATH ?? CONFIG_DATABASE_PATH;
 
 const SCHEMA = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
 
 function migrateUsers(database) {
   const columns = new Set(database.prepare('PRAGMA table_info(users)').all().map((column) => column.name));
+  if (!columns.has('name')) database.exec("ALTER TABLE users ADD COLUMN name TEXT NOT NULL DEFAULT ''");
   if (!columns.has('email')) database.exec('ALTER TABLE users ADD COLUMN email TEXT');
   if (!columns.has('password_hash')) database.exec('ALTER TABLE users ADD COLUMN password_hash TEXT');
   if (!columns.has('role')) {

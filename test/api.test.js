@@ -87,6 +87,15 @@ describe('REST API', () => {
     assert.equal(search.response.status, 200);
     assert.equal(search.payload.length, 1);
     assert.equal(search.payload[0].id, event.id);
+    const page = await api('/api/events?q=CONCERT&limit=1&offset=0');
+    assert.deepEqual(page.payload, {
+      events: [search.payload[0]],
+      total: 1,
+      limit: 1,
+      offset: 0,
+    });
+    const myEvents = await api('/api/my/events', { token: organizerToken });
+    assert.equal(myEvents.payload.events[0].id, event.id);
 
     const { response: bookingResponse, payload: booking } = await api('/api/bookings', {
       method: 'POST',
@@ -96,7 +105,9 @@ describe('REST API', () => {
     assert.equal(bookingResponse.status, 201);
     assert.equal(booking.amountCents, 25000);
     assert.equal(booking.status, 'pending');
-    assert.equal((await api('/api/bookings', { token: attendeeToken })).payload.length, 1);
+    const myBookings = await api('/api/bookings', { token: attendeeToken });
+    assert.equal(myBookings.payload.bookings.length, 1);
+    assert.equal(myBookings.payload.bookings[0].event.title, 'Lagos Concert');
     assert.equal((await api(`/api/bookings/${booking.reference}`, { token: attendeeToken })).payload.id, booking.id);
 
     const privateBooking = await api(`/api/bookings/${booking.reference}`, { token: secondAttendeeToken });
@@ -112,12 +123,12 @@ describe('REST API', () => {
     const declined = await api(`/api/bookings/${booking.reference}/pay`, {
       method: 'POST',
       token: attendeeToken,
-      body: { decline: true, cardNumber: 'never-forward-this' },
+      body: { paymentToken: 'tok_declined' },
     });
     assert.equal(declined.response.status, 402);
     assert.equal(declined.payload.error.code, 'PAYMENT_DECLINED');
     assert.equal((await api(`/api/bookings/${booking.reference}/pay`, {
-      method: 'POST', token: attendeeToken, body: {},
+      method: 'POST', token: attendeeToken, body: { paymentToken: 'tok_success' },
     })).payload.status, 'paid');
     assert.equal(charges, 2);
 
@@ -175,6 +186,21 @@ describe('REST API', () => {
     });
     assert.equal(wrongRole.response.status, 403);
     assert.equal(wrongRole.payload.error.code, 'FORBIDDEN');
+  });
+
+  it('supports named accounts and the React UI payment tokens', async () => {
+    const account = await api('/api/auth/signup', {
+      method: 'POST',
+      body: {
+        name: 'Ada Obi',
+        email: 'named-attendee@example.test',
+        password: 'correct horse battery',
+      },
+    });
+    assert.equal(account.response.status, 201);
+    assert.equal(account.payload.user.name, 'Ada Obi');
+    const current = await api('/api/auth/me', { token: account.payload.token });
+    assert.equal(current.payload.user.name, 'Ada Obi');
   });
 
   it('rejects non-object JSON request bodies with a validation error', async () => {

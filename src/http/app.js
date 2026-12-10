@@ -15,8 +15,7 @@ import { createMaintenanceJob } from '../jobs/maintenance.js';
 import { systemClock } from '../lib/clock.js';
 import { createRateLimiter } from '../lib/rateLimit.js';
 import { createCheckinService } from '../services/checkinService.js';
-import { registerApiRoutes } from './apiRoutes.js';
-import { registerAuthRoutes } from '../routes/auth.js';
+import { registerApiRoutes } from './routes.js';
 import { Router } from './router.js';
 import { setSecurityHeaders } from './securityHeaders.js';
 
@@ -69,7 +68,12 @@ async function servePublicFile(response, pathname, publicDirectory, method) {
   }
 
   const root = resolve(publicDirectory);
-  const requestedPath = resolve(root, `.${decodedPath === '/' ? '/index.html' : decodedPath}`);
+  const filePath = decodedPath === '/'
+    ? '/index.html'
+    : extname(decodedPath)
+      ? decodedPath
+      : `${decodedPath}.html`;
+  const requestedPath = resolve(root, `.${filePath}`);
   const relativePath = relative(root, requestedPath);
   if (isAbsolute(relativePath) || relativePath === '..' || relativePath.startsWith(`..${sep}`)) {
     sendError(response, 404, 'NOT_FOUND', 'File not found');
@@ -149,8 +153,7 @@ export function createAppServer({
   if (!router.match('GET', '/health')) {
     router.get('/health', () => ({ status: 200, body: { status: 'ok' } }));
   }
-  registerAuthRoutes(router, { authService });
-  registerApiRoutes(router, { eventService, bookingService, waitlistService, checkinService });
+  registerApiRoutes(router, { authService, eventService, bookingService, waitlistService, checkinService });
 
   const server = createServer(async (request, response) => {
     setSecurityHeaders(response);

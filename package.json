@@ -8,11 +8,13 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "start": "node src/server.js",
+    "start": "node --disable-warning=ExperimentalWarning src/server.js",
     "test": "node --disable-warning=ExperimentalWarning --test --test-reporter=spec",
     "demo": "node scripts/demo.js",
     "benchmark": "node scripts/benchmark-lookup.js",
     "seed": "node scripts/seed.js",
-    "oversell": "node scripts/oversell-demo.js"
+    "seed:bulk": "node scripts/seed-bulk.js",
+    "oversell": "node scripts/oversell-demo.js",
+    "export:openapi": "node scripts/export-openapi.js"
   }
 }

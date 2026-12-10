@@ -54,6 +54,24 @@ describe('HTTP app', () => {
     assert.match(await response.text(), /Explore events/);
   });
 
+  it('serves an extensionless path as its .html page', async () => {
+    const response = await fetch(`${baseUrl}/docs`);
+    const html = await response.text();
+    assert.equal(response.status, 200);
+    assert.match(html, /API documentation/);
+    assert.match(html, /type="module" src="\/js\/pages\/docs.js"/);
+    assert.doesNotMatch(html, /<script>([\s\S]*?)<\/script>/);
+    assert.match(response.headers.get('content-security-policy'), /script-src 'self'/);
+  });
+
+  it('serves the live OpenAPI document', async () => {
+    const response = await fetch(`${baseUrl}/openapi.json`);
+    const document = await response.json();
+    assert.equal(response.status, 200);
+    assert.ok(document.paths['/api/checkin']);
+    assert.ok(document.paths['/api/my/events']);
+  });
+
   it('does not serve files outside public', async () => {
     const response = await fetch(`${baseUrl}/%2e%2e%2fREADME.md`);
     assert.equal(response.status, 404);

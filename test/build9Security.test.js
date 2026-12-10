@@ -55,7 +55,7 @@ describe('Build 9 ticket security', () => {
     });
     assert.equal(paid.response.status, 200);
     const listed = await api('/api/bookings', { token: attendeeToken });
-    const record = listed.payload.find((item) => item.reference === booking.payload.reference);
+    const record = listed.payload.bookings.find((item) => item.reference === booking.payload.reference);
     assert.equal(typeof record.ticketToken, 'string');
     return { reference: booking.payload.reference, code: record.ticketToken };
   }

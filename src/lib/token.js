@@ -5,9 +5,9 @@ import { USER_ROLES } from '../domain/roles.js';
 const DEFAULT_TTL_SECONDS = 60 * 60;
 
 function getSecret() {
-  const secret = process.env.JWT_SECRET;
+  const secret = process.env.JWT_SECRET ?? process.env.AUTH_SECRET;
   if (typeof secret !== 'string' || Buffer.byteLength(secret, 'utf8') < 32) {
-    throw new Error('JWT_SECRET must be set to at least 32 characters');
+    throw new Error('JWT_SECRET or AUTH_SECRET must be set to at least 32 characters');
   }
   return secret;
 }

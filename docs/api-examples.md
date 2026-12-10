@@ -10,7 +10,7 @@ variable before making authenticated requests.
 ```bash
 curl -X POST http://localhost:3000/api/auth/signup \
   -H 'content-type: application/json' \
-  -d '{"email":"organizer@example.test","password":"change-this-password","role":"organizer"}'
+  -d '{"name":"Demo Organizer","email":"organizer@example.test","password":"change-this-password","role":"organizer"}'
 ```
 
 Copy the response `token`:
@@ -70,13 +70,14 @@ curl 'http://localhost:3000/api/events?q=concert&city=lagos&from=2027-12-01&to=2
 ```
 
 Sort options are `date`, `price` and `availability`.
+Add `limit=20&offset=0` to receive a paginated `{ events, total, limit, offset }` response.
 
 ## Create an attendee account
 
 ```bash
 curl -X POST http://localhost:3000/api/auth/signup \
   -H 'content-type: application/json' \
-  -d '{"email":"attendee@example.test","password":"change-this-password","role":"attendee"}'
+  -d '{"name":"Demo Attendee","email":"attendee@example.test","password":"change-this-password","role":"attendee"}'
 ```
 
 Copy the response `token`:
@@ -102,6 +103,9 @@ Set `BOOKING_REFERENCE` to the returned booking `reference`.
 curl http://localhost:3000/api/bookings \
   -H "Authorization: Bearer $ATTENDEE_TOKEN"
 ```
+
+The response contains a `bookings` array. Each paid booking includes a signed
+`ticketToken`; its payload contains only the booking reference and issue time.
 
 ## Pay for a booking
 
@@ -157,6 +161,21 @@ curl -X POST "http://localhost:3000/api/waitlist/$WAITLIST_ENTRY_ID/accept" \
 
 Accepting creates a pending booking; complete payment before its booking hold expires.
 Booking holds and waitlist offers each last 10 minutes.
+
+## Staff check-in
+
+Create a staff account and copy its token as `STAFF_TOKEN`. Use the `eventId`
+and `ticketToken` from the attendee's paid booking:
+
+```bash
+curl -X POST http://localhost:3000/api/checkin \
+  -H 'content-type: application/json' \
+  -H "Authorization: Bearer $STAFF_TOKEN" \
+  -d "{\"eventId\":\"$EVENT_ID\",\"code\":\"paste-ticket-token-here\"}"
+```
+
+The first valid scan checks the ticket in. A later scan is rejected as a
+duplicate and includes the original `firstUsedAt` timestamp.
 
 ## Unpublish an event
 

@@ -73,7 +73,7 @@ export function createEventService(repository) {
       };
       event.tierIds.push(tier.id);
       await repository.updateEvent(event);
-      return repository.createTier(tier);
+      return { ...(await repository.createTier(tier)), seatsLeft: tier.capacity };
     },
 
     async publishEvent(eventId, organizerId) {
@@ -97,10 +97,28 @@ export function createEventService(repository) {
       return repository.updateEvent(event);
     },
 
-    async getEvent(eventId) {
+    async getEvent(eventId, requesterId) {
       const event = await repository.getEvent(eventId);
-      if (!event || event.status !== 'published') return undefined;
-      return { ...event, tiers: await repository.listTiersForEvent(eventId) };
+      if (!event || (event.status !== 'published' && event.organizerId !== requesterId)) return undefined;
+      return {
+        ...event,
+        tiers: (await repository.listTiersForEvent(eventId)).map((tier) => ({
+          ...tier,
+          seatsLeft: tier.capacity - tier.sold,
+        })),
+      };
+    },
+
+    async listMyEvents(organizerId) {
+      const ownerId = requireUserId(organizerId);
+      const events = (await repository.listEvents()).filter((event) => event.organizerId === ownerId);
+      return Promise.all(events.map(async (event) => ({
+        ...event,
+        tiers: (await repository.listTiersForEvent(event.id)).map((tier) => ({
+          ...tier,
+          seatsLeft: tier.capacity - tier.sold,
+        })),
+      })));
     },
 
     async searchEvents(criteria = {}, sortBy = 'date') {

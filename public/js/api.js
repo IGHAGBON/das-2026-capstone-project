@@ -60,7 +60,8 @@ export async function getBooking(reference) {
 }
 
 export async function listBookings() {
-  return request('/api/bookings');
+  const result = await request('/api/bookings');
+  return result.bookings;
 }
 
 export async function joinWaitlist(tierId, quantity = 1) {

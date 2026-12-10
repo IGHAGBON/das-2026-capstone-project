@@ -1,5 +1,5 @@
 import { DomainError } from '../domain/errors.js';
-import { requireRole, requireUser } from './guards.js';
+import { optionalUser, requireRole, requireUser } from './guards.js';
 
 function queryBoolean(value, field) {
   if (value === null) return undefined;
@@ -20,6 +20,25 @@ function searchCriteria(url) {
   };
 }
 
+function pageNumber(value, field, fallback, maximum = Number.MAX_SAFE_INTEGER) {
+  if (value === null) return fallback;
+  if (!/^\d+$/.test(value)) throw new DomainError('VALIDATION', `${field} must be a whole number`);
+  const parsed = Number(value);
+  if (!Number.isSafeInteger(parsed) || parsed < (field === 'limit' ? 1 : 0) || parsed > maximum) {
+    throw new DomainError('VALIDATION', `${field} is out of range`);
+  }
+  return parsed;
+}
+
+function paymentOptions(body = {}) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return body;
+  if (body.paymentToken === undefined) return body;
+  if (body.paymentToken !== 'tok_success' && body.paymentToken !== 'tok_declined') {
+    throw new DomainError('VALIDATION', 'paymentToken must be tok_success or tok_declined');
+  }
+  return { decline: body.paymentToken === 'tok_declined' };
+}
+
 export function registerApiRoutes(router, { eventService, bookingService, waitlistService, checkinService }) {
   router.post('/api/checkin', async ({ request, body }) => {
     requireRole(requireUser(request), 'staff');
@@ -29,6 +48,12 @@ export function registerApiRoutes(router, { eventService, bookingService, waitli
   router.post('/api/events', async ({ request, body }) => ({
     status: 201,
     body: await eventService.createEvent(body, requireRole(requireUser(request), 'organizer').id),
+  }));
+
+  router.get('/api/my/events', async ({ request }) => ({
+    body: {
+      events: await eventService.listMyEvents(requireRole(requireUser(request), 'organizer').id),
+    },
   }));
 
   router.post('/api/events/:id/tiers', async ({ request, params, body }) => ({
@@ -44,15 +69,22 @@ export function registerApiRoutes(router, { eventService, bookingService, waitli
     body: await eventService.unpublishEvent(params.id, requireRole(requireUser(request), 'organizer').id),
   }));
 
-  router.get('/api/events/:id', async ({ params }) => {
-    const event = await eventService.getEvent(params.id);
+  router.get('/api/events/:id', async ({ request, params }) => {
+    const event = await eventService.getEvent(params.id, optionalUser(request)?.id);
     if (!event) throw new DomainError('NOT_FOUND', 'Event not found');
     return { body: event };
   });
 
-  router.get('/api/events', async ({ url }) => ({
-    body: await eventService.searchEvents(searchCriteria(url), url.searchParams.get('sort') ?? 'date'),
-  }));
+  router.get('/api/events', async ({ url }) => {
+    const events = await eventService.searchEvents(
+      searchCriteria(url),
+      url.searchParams.get('sort') ?? 'date',
+    );
+    if (!url.searchParams.has('limit') && !url.searchParams.has('offset')) return { body: events };
+    const limit = pageNumber(url.searchParams.get('limit'), 'limit', 20, 100);
+    const offset = pageNumber(url.searchParams.get('offset'), 'offset', 0);
+    return { body: { events: events.slice(offset, offset + limit), total: events.length, limit, offset } };
+  });
 
   router.post('/api/bookings', async ({ request, body }) => ({
     status: 201,
@@ -60,7 +92,9 @@ export function registerApiRoutes(router, { eventService, bookingService, waitli
   }));
 
   router.get('/api/bookings', async ({ request }) => ({
-    body: await bookingService.listBookings(requireRole(requireUser(request), 'attendee').id),
+    body: {
+      bookings: await bookingService.listBookings(requireRole(requireUser(request), 'attendee').id),
+    },
   }));
 
   router.get('/api/bookings/:reference/refund', async ({ request, params }) => ({
@@ -81,7 +115,7 @@ export function registerApiRoutes(router, { eventService, bookingService, waitli
     body: await bookingService.payBooking(
       params.reference,
       requireRole(requireUser(request), 'attendee').id,
-      body,
+      paymentOptions(body),
     ),
   }));
 
